@@ -1,9 +1,7 @@
-import { apiAuth, fail, json } from "@/lib/server/api";
+import { json, withAuth } from "@/lib/server/api";
 import { unlinkCouple } from "@/lib/server/users";
 
-export async function POST() {
-  const a = await apiAuth();
-  if (!a) return fail("unauthorized", 401);
-  await unlinkCouple(a.user.id);
+export const POST = withAuth(async (_req, { user }) => {
+  await unlinkCouple(user.id);
   return json({ ok: true });
-}
+});

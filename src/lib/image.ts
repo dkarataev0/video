@@ -35,12 +35,3 @@ export async function dataUrlToBlob(dataUrl: string) {
   return (await fetch(dataUrl)).blob();
 }
 
-export async function uploadMedia(blob: Blob, purpose: "avatar" | "answer"): Promise<string> {
-  const fd = new FormData();
-  fd.append("file", blob, purpose === "avatar" ? "avatar.jpg" : "answer");
-  fd.append("purpose", purpose);
-  const r = await fetch("/api/media", { method: "POST", body: fd });
-  const j = await r.json();
-  if (!r.ok) throw new Error(j.error || "Не удалось загрузить");
-  return j.id as string;
-}

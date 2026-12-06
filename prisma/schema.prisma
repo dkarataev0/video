@@ -21,40 +21,58 @@ enum GameFormat {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  name           String    @default("")
-  /// "emoji:<name>" | "media:<id>" | внешний URL аватара провайдера
-  avatar         String?
-  vkId           String?   @unique @map("vk_id")
-  yandexId       String?   @unique @map("yandex_id")
-  telegramId     String?   @unique @map("telegram_id")
+  id              String    @id @default(cuid())
+  telegramId      BigInt    @unique @map("telegram_id")
+  username        String?
+  languageCode    String?   @map("language_code")
+  name            String    @default("")
+  /// "emoji:<name>" | "media:<id>" | URL фото из Telegram
+  avatar          String?
   /// slug'и выбранных тем из онбординга
-  topics         String[]  @default([])
-  ageConfirmedAt DateTime? @map("age_confirmed_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
+  topics          String[]  @default([])
+  ageConfirmedAt  DateTime? @map("age_confirmed_at")
+  /// бот может писать пользователю (allows_write_to_pm / requestWriteAccess / /start)
+  allowsWriteToPm Boolean   @default(false) @map("allows_write_to_pm")
+  onboardedAt     DateTime? @map("onboarded_at")
+  paywallShownAt  DateTime? @map("paywall_shown_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
 
   coupleAsFirst  Couple?        @relation("CoupleUser1")
   coupleAsSecond Couple?        @relation("CoupleUser2")
   answers        Answer[]
   subscriptions  Subscription[]
+  payments       Payment[]
   media          Media[]
+  notifications  Notification[]
 
   @@map("users")
 }
 
 model Couple {
-  id         String   @id @default(cuid())
-  user1Id    String   @unique @map("user1_id")
-  user2Id    String?  @unique @map("user2_id")
-  inviteCode String   @unique @map("invite_code")
-  createdAt  DateTime @default(now()) @map("created_at")
-  pairedAt   DateTime? @map("paired_at")
+  id                String    @id @default(cuid())
+  user1Id           String    @unique @map("user1_id")
+  user2Id           String?   @unique @map("user2_id")
+  inviteCode        String    @unique @map("invite_code")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  pairedAt          DateTime? @map("paired_at")
+  /// пробный Premium после присоединения партнёра (без списаний)
+  trialUntil        DateTime? @map("trial_until")
+  trialReminderSent Boolean   @default(false) @map("trial_reminder_sent")
+  /// Premium из подарка (разово, без автопродления)
+  giftUntil         DateTime? @map("gift_until")
+  /// серия дней, когда отвечали оба
+  streakDays        Int       @default(0) @map("streak_days")
+  streakDate        DateTime? @map("streak_date") @db.Date
+  firstResultAt     DateTime? @map("first_result_at")
 
-  user1     User       @relation("CoupleUser1", fields: [user1Id], references: [id], onDelete: Cascade)
-  user2     User?      @relation("CoupleUser2", fields: [user2Id], references: [id], onDelete: SetNull)
-  answers   Answer[]
-  media     Media[]
-  reminders Reminder[]
+  user1         User           @relation("CoupleUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2         User?          @relation("CoupleUser2", fields: [user2Id], references: [id], onDelete: SetNull)
+  answers       Answer[]
+  media         Media[]
+  reminders     Reminder[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  packs         CouplePack[]
 
   @@map("couples")
 }
@@ -140,23 +158,113 @@ model Media {
   @@map("media")
 }
 
+/// Подписка Premium в Telegram Stars (автопродление каждые 30 дней)
 model Subscription {
-  id        String    @id @default(cuid())
-  userId    String    @map("user_id")
-  /// "1m" | "3m"
-  plan      String
-  /// сумма в рублях
-  amount    Int
-  /// pending | succeeded | canceled
-  status    String    @default("pending")
-  paymentId String?   @unique @map("payment_id")
-  paidUntil DateTime? @map("paid_until")
-  createdAt DateTime  @default(now()) @map("created_at")
+  id              String    @id @default(cuid())
+  coupleId        String?   @map("couple_id")
+  payerUserId     String    @map("payer_user_id")
+  /// active | canceled | expired
+  status          String    @default("active")
+  priceStars      Int       @map("price_stars")
+  paidUntil       DateTime  @map("paid_until")
+  /// telegram_payment_charge_id первого списания — идентификатор подписки для editUserStarSubscription
+  chargeId        String    @unique @map("charge_id")
+  canceledAt      DateTime? @map("canceled_at")
+  renewReminderAt DateTime? @map("renew_reminder_at")
+  winbackSentAt   DateTime? @map("winback_sent_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  couple Couple? @relation(fields: [coupleId], references: [id], onDelete: SetNull)
+  payer  User    @relation(fields: [payerUserId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId])
+  @@map("subscriptions")
+}
+
+/// Каждое списание Stars
+model Payment {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  coupleId    String?   @map("couple_id")
+  /// subscription | renewal | winback | gift | pack
+  kind        String
+  amountStars Int       @map("amount_stars")
+  chargeId    String    @unique @map("telegram_payment_charge_id")
+  payload     String
+  refundedAt  DateTime? @map("refunded_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  couple Couple? @relation(fields: [coupleId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("payments")
+}
+
+/// Подарок Premium на 30 дней другой паре
+model Gift {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  buyerUserId      String    @map("buyer_user_id")
+  paidAt           DateTime? @map("paid_at")
+  chargeId         String?   @unique @map("charge_id")
+  redeemedCoupleId String?   @map("redeemed_couple_id")
+  redeemedAt       DateTime? @map("redeemed_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  @@map("gifts")
+}
+
+/// Купленные разово тематические наборы
+model CouplePack {
+  id          String   @id @default(cuid())
+  coupleId    String   @map("couple_id")
+  buyerUserId String   @map("buyer_user_id")
+  packSlug    String   @map("pack_slug")
+  chargeId    String   @unique @map("charge_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, packSlug])
+  @@map("couple_packs")
+}
+
+/// Настройки без релиза: цены в Stars, A/B-варианты
+model AppConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_config")
+}
+
+/// События воронки
+model Event {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String?  @map("user_id")
+  coupleId  String?  @map("couple_id")
+  props     Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([name, createdAt])
+  @@map("events")
+}
+
+/// Отправленные ботом уведомления — защита от дублей
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  kind      String
+  ref       String
+  createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
-  @@map("subscriptions")
+  @@unique([userId, kind, ref])
+  @@map("notifications")
 }
 
 model Reminder {

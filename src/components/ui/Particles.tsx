@@ -4,7 +4,7 @@ function rand(seed: number) {
   return x - Math.floor(x);
 }
 
-const DOTS = Array.from({ length: 24 }, (_, i) => {
+const DOTS = Array.from({ length: 10 }, (_, i) => {
   const r = (k: number) => rand(i * 7 + k);
   const size = 4 + Math.round(r(1) * 14);
   return {
@@ -22,7 +22,7 @@ const DOTS = Array.from({ length: 24 }, (_, i) => {
 
 export function Particles() {
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden="true" className="particles pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       {DOTS.map((d, i) => (
         <span
           key={i}
@@ -33,7 +33,7 @@ export function Particles() {
             width: d.size,
             height: d.size,
             opacity: Number(d.opacity),
-            background: i % 3 === 0 ? "#8EC5FF" : i % 3 === 1 ? "#A9D3FF" : "#6FB1F7",
+            background: "var(--particle)",
             filter: d.blur,
             animationDelay: d.delay,
             ["--d" as string]: d.d,

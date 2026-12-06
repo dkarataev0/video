@@ -45,6 +45,9 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
     };
     resize();
     window.addEventListener("resize", resize);
+    const stop = (e: TouchEvent) => e.preventDefault();
+    c.addEventListener("touchstart", stop, { passive: false });
+    c.addEventListener("touchmove", stop, { passive: false });
     onReady(
       () =>
         new Promise((res) => {
@@ -57,7 +60,11 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
           out.toBlob((b) => res(b), "image/webp", 0.9);
         }),
     );
-    return () => window.removeEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      c.removeEventListener("touchstart", stop);
+      c.removeEventListener("touchmove", stop);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -74,7 +81,7 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
         ref={ref}
         role="img"
         aria-label="Холст для рисования"
-        className="aspect-[4/3] w-full touch-none rounded-[26px] bg-white shadow-[inset_0_0_0_2px_#EFE9F3]"
+        className="aspect-[4/3] w-full touch-none select-none overscroll-contain rounded-[26px] bg-white shadow-[inset_0_0_0_2px_var(--line)]"
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drawing.current = { color, size, erase, pts: [point(e)] };
@@ -95,7 +102,7 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
         onPointerCancel={() => { drawing.current = null; redraw(); }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1.5" role="radiogroup" aria-label="Цвет">
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Цвет">
           {COLORS.map((c) => (
             <button
               key={c}
@@ -104,14 +111,14 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
               aria-checked={!erase && color === c}
               aria-label={`Цвет ${c}`}
               onClick={() => { setColor(c); setErase(false); }}
-              className="h-8 w-8 rounded-full transition-transform"
-              style={{ background: c, boxShadow: !erase && color === c ? `0 0 0 3px #fff, 0 0 0 5px ${c}` : undefined, transform: !erase && color === c ? "scale(1.05)" : undefined }}
+              className="h-11 w-11 rounded-full transition-transform"
+              style={{ background: c, boxShadow: !erase && color === c ? `0 0 0 3px var(--bg), 0 0 0 5px ${c}` : undefined, transform: !erase && color === c ? "scale(1.05)" : undefined }}
             />
           ))}
         </div>
         <div className="flex items-center gap-1.5">
           {SIZES.map((s) => (
-            <button key={s} type="button" aria-label={`Толщина ${s}`} aria-pressed={size === s} onClick={() => setSize(s)} className={`flex h-8 w-8 items-center justify-center rounded-full ${size === s ? "bg-badge" : "bg-[#F6F3F8]"}`}>
+            <button key={s} type="button" aria-label={`Толщина ${s}`} aria-pressed={size === s} onClick={() => setSize(s)} className={`flex h-11 w-11 items-center justify-center rounded-full ${size === s ? "bg-badge" : "bg-soft"}`}>
               <span className="rounded-full bg-ink" style={{ width: s / 1.4 + 2, height: s / 1.4 + 2 }} />
             </button>
           ))}
@@ -128,7 +135,7 @@ export function DrawCanvas({ onReady, onEmptyChange }: { onReady: (fn: () => Pro
 
 function ToolBtn({ on, children, ...p }: React.ComponentProps<"button"> & { on?: boolean }) {
   return (
-    <button type="button" aria-pressed={on} className={`h-10 flex-1 rounded-full text-[13px] font-extrabold transition disabled:opacity-40 ${on ? "bg-ink text-white" : "bg-[#F3F0F6] text-ink"}`} {...p}>
+    <button type="button" aria-pressed={on} className={`h-11 flex-1 rounded-full text-[13px] font-extrabold transition disabled:opacity-40 ${on ? "bg-accent text-white" : "bg-soft text-ink"}`} {...p}>
       {children}
     </button>
   );

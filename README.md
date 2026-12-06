@@ -1,62 +1,89 @@
-# вдвоём — вопросы и мини-игры для пар
+# вдвоём — вопросы и мини-игры для пар (Telegram Mini App)
 
-Каждый партнёр отвечает со своего телефона, потом оба видят, где ответы совпали.
-Название задано одной константой `APP_NAME` в `src/lib/catalog.ts` — замените на финальное.
+Каждый отвечает со своего телефона, потом пара вместе смотрит, где совпала. Приложение работает
+как Telegram Mini App: вход по подписанным данным Telegram, оплата Premium в Telegram Stars
+с автопродлением, уведомления от бота. Сайт (`/`) — лендинг с кнопкой «Открыть в Telegram».
 
-**Стек:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Framer Motion · PostgreSQL + Prisma ·
-вход через VK ID / Яндекс ID / Telegram · ЮKassa · Яндекс Метрика.
+Стек: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Framer Motion · Prisma + PostgreSQL · grammY.
 
-## Запуск
+## Быстрый старт (разработка, без Telegram)
 
 ```bash
-cp .env.example .env          # заполните DATABASE_URL и SESSION_SECRET
+cp .env.example .env          # для локальной разработки BOT_TOKEN можно оставить пустым
 npm install
-npx prisma migrate deploy     # или npm run db:migrate в разработке
-npm run db:seed               # 11 тем, 28 игр во всех 10 форматах, 130 вопросов
+npm run db:migrate            # схема БД
+npm run db:seed               # категории, игры, вопросы
 npm run dev
 ```
 
-Без ключей провайдеров работает **тестовый вход** (`ALLOW_DEV_LOGIN=true`): каждый вход — новый пользователь,
-так что пару удобно проверить в двух окнах (обычном и инкогнито). Без ключей ЮKassa в этом режиме оплата активируется сразу.
-В продакшене поставьте `ALLOW_DEV_LOGIN=false`.
+- `http://localhost:3000/` — лендинг;
+- `http://localhost:3000/app?as=1&name=Аня` — Mini App под тестовым пользователем 1 (мок initData подписывается
+  сервером **только при NODE_ENV=development**);
+- второй партнёр — в другом браузере/профиле: `/app?as=2&name=Макс&start=inv_<код>`;
+- `?start=game_<id>`, `?start=premium` — проверить запуск по ссылке; `?theme=dark` — тёмная тема; `?eruda` — консоль eruda.
+- Без `BOT_TOKEN` счета Stars заменяются тестовым диалогом «Оплатить», а сообщения бота пишутся в лог сервера.
+- `ADMIN_TELEGRAM_IDS=900000001` даёт тестовому пользователю 1 доступ к дашборду `/app/admin`.
 
-## Что где
+## Запуск в Telegram — коротко
 
-| Путь | Что |
-|---|---|
-| `/` | Лендинг: hero, карусель 10 форматов, «Как работает», FAQ, футер |
-| `/onboarding` | 6 шагов: имя → фото → форматы → темы → вход → приглашение. До входа черновик в localStorage, после — переносится в аккаунт |
-| `/join/[code]` | Приглашение в пару (код запоминается в cookie до входа) |
-| `/app` | Пара, «Стартер» (бесплатные игры), каталог по темам/форматам, замки на Premium |
-| `/app/game/[slug]` | Вопрос на экран: варианты + «Свой ответ», холст для «Рисовать», загрузка для «Ответь фото», текст для «Глубоких бесед»; подтверждение 18+ |
-| `/app/game/[slug]/results` | Открывается, когда ответили оба: ответы рядом, % совпадений, совпавшие подсвечены |
-| `/app/premium` | 1 или 3 месяца, разовый платёж без автопродления; срок добавляется к текущему |
-| `/app/profile` | Имя, фото, отвязка партнёра (удаляет ответы пары), выход |
-| `/legal/offer`, `/legal/privacy` | Оферта и политика — **заполните реквизиты в квадратных скобках** |
+1. **Бот.** В [@BotFather](https://t.me/BotFather): `/newbot` → имя и username → получите токен (`BOT_TOKEN`, `BOT_USERNAME`).
+2. **Деплой с HTTPS.** Telegram открывает Mini App и шлёт webhook только на `https://`. Подойдёт Vercel, Render,
+   Railway, Fly.io или свой сервер за nginx + Let's Encrypt. Нужна PostgreSQL (Neon, Supabase, Railway…).
+   Сборка: `npm ci && npx prisma migrate deploy && npm run build`, запуск: `npm start`.
+3. **Mini App.** В @BotFather: `/newapp` → выберите бота → название, описание, картинка 640×360 →
+   **Web App URL** `https://<ваш-домен>/app` → **short name**, например `play` (это `APP_SHORT_NAME`).
+   Ссылки будут вида `https://t.me/<BOT_USERNAME>/play?startapp=inv_ABC123`.
+4. **Оплаты Stars** подключать отдельно не нужно (provider_token пустой). Если кнопка «Отправить карточкой»
+   (`savePreparedInlineMessage` + `shareMessage`) отвечает ошибкой — включите боту inline-режим (`/setinline`).
+5. **Переменные окружения** на хостинге (см. `.env.example`):
 
-### Realtime
-`/api/events` — Server-Sent Events: сервер раз в 2 с сверяет «отпечаток» пары (партнёр, число и время ответов)
-и шлёт `update`, клиент делает `router.refresh()`. Не нужен отдельный pub/sub, работает на любом Node-хостинге.
-Если используете Supabase, его Realtime можно подключить вместо этого в `src/components/app/LiveRefresh.tsx`.
+   | Переменная | Что это |
+   |---|---|
+   | `BOT_TOKEN` | токен из @BotFather |
+   | `BOT_USERNAME` | username бота без `@` |
+   | `APP_SHORT_NAME` | short name из `/newapp` |
+   | `WEBHOOK_SECRET` | случайная строка `openssl rand -hex 32` (secret_token webhook и ключ для `/api/cron`) |
+   | `DATABASE_URL` | строка подключения PostgreSQL |
+   | `PREMIUM_PRICE_STARS` | цена подписки в Stars по умолчанию (дальше меняется в `/app/admin` без релиза) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://<ваш-домен>` без слеша |
+   | `ADMIN_TELEGRAM_IDS` | ваш Telegram ID (узнать у @userinfobot) — доступ к дашборду |
+   | `NEXT_PUBLIC_SUPPORT_TELEGRAM` | username поддержки |
+   | `TELEGRAM_TEST_ENV` | `true` — тестовое окружение Telegram |
+   | `NEXT_PUBLIC_YM_ID` | Яндекс Метрика (необязательно) |
 
-### Приватность
-Ответы, рисунки и фото хранятся в привязке к паре; `/api/media/[id]` отдаёт файл только владельцу и партнёру.
-Ответы партнёра показываются только на экране результатов, когда ответили оба.
+6. **Webhook и кнопка меню:** `npm run bot:setup` — ставит webhook `https://<домен>/api/telegram/webhook`
+   с `secret_token`, Menu Button «Открыть игры» → Mini App, команды `/start /premium /help /paysupport`.
+7. **Крон раз в час** (истечение подписок, напоминание за 3 дня до списания, конец пробного периода,
+   winback через 7 дней, «Вопрос дня»):
+   `curl -H "Authorization: Bearer $WEBHOOK_SECRET" https://<домен>/api/cron` — Vercel Cron, GitHub Actions или crontab.
 
-## Настройка провайдеров
+### Проверка оплат в тестовом окружении Telegram
+Создайте отдельного бота в тестовом Telegram (test.telegram.org: на iOS — 10 тапов по «Настройкам» → Accounts →
+Login to another account → Test; на Desktop — Shift+Alt+правый клик по «Добавить аккаунт»), задайте `TELEGRAM_TEST_ENV=true`
+и выполните `npm run bot:setup`. Stars там бесплатные — проверьте покупку, отключение/включение автопродления, возврат из `/app/admin`
+и продление (приходит `successful_payment` с `is_recurring`).
 
-- **VK ID** — id.vk.com → приложение «Web», redirect `{SITE}/api/auth/vk/callback`, `VK_CLIENT_ID`.
-- **Яндекс ID** — oauth.yandex.ru, redirect `{SITE}/api/auth/yandex/callback`, права «логин/имя» и «портрет».
-- **Telegram** — бот у @BotFather, `/setdomain` → ваш домен; `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME`.
-  Тот же бот шлёт напоминания партнёру (вход запрашивает право писать пользователю).
-- **ЮKassa** — `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY`; HTTP-уведомления на `{SITE}/api/payments/webhook`
-  (событие `payment.succeeded`). Тело уведомления перепроверяется запросом к API. Если магазин работает с чеками 54-ФЗ,
-  добавьте `receipt` в `src/lib/server/payments.ts`.
-- **Яндекс Метрика** — `NEXT_PUBLIC_YM_ID`. Цели: `onboarding_done`, `invite_shared`, `invite_copied`, `game_completed`,
-  `partner_reminded`, `payment_started`.
+## Как устроено
+
+- `src/app/(site)` — лендинг, оферта, политика. `src/app/(tma)` — Mini App: скрипт `telegram-web-app.js`
+  в `<head>`, `TelegramProvider` (ready, expand, disableVerticalSwipes, цвета шапки/фона, тема по `colorScheme`
+  + `themeChanged`, BackButton), нативные MainButton/SecondaryButton (`useMainButton`), высота — `--tg-viewport-stable-height`,
+  отступы — `safeAreaInset`/`contentSafeAreaInset`.
+- **Авторизация:** каждый запрос несёт `Authorization: tma <initData>`; сервер (`lib/server/tma.ts`) проверяет
+  HMAC-SHA256 с ключом от `BOT_TOKEN` и `auth_date` ≤ 24 ч, иначе 401. `initDataUnsafe` на сервере не используется.
+- **Приглашения:** `startapp=inv_<код>` → экран «[Имя] приглашает тебя играть вдвоём» → «Принять».
+  `startapp=game_<id>` открывает игру, `gift_<код>` — подарок, `premium` / `subscription` / `winback` — экраны оплаты.
+- **Монетизация** (`lib/server/billing.ts`): подписка «Premium для пары» — `createInvoiceLink` (XTR, `subscription_period`
+  2592000), `pre_checkout_query` проверяет payload и отсутствие активной подписки, `successful_payment` создаёт/продлевает
+  подписку (`is_first_recurring` / `is_recurring`, `subscription_expiration_date`), каждый `telegram_payment_charge_id`
+  сохраняется в `payments`. Отключение — `editUserStarSubscription`, возврат — `refundStarPayment`.
+  Ещё: «Попросить партнёра», подарок на 30 дней, разовые наборы (Новый год, 18+, Путешествия), пробные 3 дня после
+  присоединения партнёра, winback. Цены и A/B-варианты — таблица `app_config` (редактор в `/app/admin`).
+- **Бесплатно всегда:** Стартер и «Игра дня» (новая каждый день для всех). Результаты бесплатных игр не закрываются. Рекламы нет.
+- **Аналитика:** таблица `events` — `onboarding_done, partner_joined, first_result, paywall_shown, trial_started,
+  purchase, renewal, cancel, reactivate, refund`; дашборд `/app/admin`.
+- **Хранилище:** прогресс онбординга и черновики ответов — Telegram CloudStorage.
 
 ## Контент
-Seed — примеры (28 игр); тексты лендинга про «3000+ вопросов» и «250+ игр» рассчитаны на полную библиотеку.
-Новые игры добавляются в `prisma/seed.ts` (повторный запуск безопасен: вопросы игр с ответами не пересоздаются).
-
-3D-эмодзи — Microsoft Fluent Emoji 3D (MIT), скопированы скриптом `scripts/copy-emoji.mjs`.
+Seed — примеры (30 игр); тексты про «250+ игр» рассчитаны на полную библиотеку.
+Новые игры добавляются в `prisma/seed.ts`. 3D-эмодзи — Microsoft Fluent Emoji 3D (MIT).

@@ -2,43 +2,26 @@ import "server-only";
 import type { User } from "@prisma/client";
 import { db } from "./db";
 import type { CoupleView } from "./users";
+import { gameAccess, type PremiumState } from "./premium";
 
-export async function getPremiumUntil(userIds: (string | null | undefined)[]) {
-  const ids = userIds.filter(Boolean) as string[];
-  const sub = await db.subscription.findFirst({
-    where: { userId: { in: ids }, status: "succeeded", paidUntil: { gt: new Date() } },
-    orderBy: { paidUntil: "desc" },
-  });
-  return sub?.paidUntil ?? null;
-}
-
-export type GameListItem = Awaited<ReturnType<typeof listGames>>[number];
-
-export async function listGames(user: User, couple: CoupleView) {
+export async function listGames(user: User, couple: CoupleView, premium: PremiumState, dailyId: string | null) {
   const games = await db.game.findMany({
     orderBy: [{ isFree: "desc" }, { order: "asc" }],
-    include: { category: true, _count: { select: { questions: true } } },
+    include: { category: true, questions: { select: { id: true } } },
   });
-  const counts = await db.answer.groupBy({
-    by: ["userId", "questionId"],
-    where: { coupleId: couple.id },
-  });
-  const qToGame = new Map(
-    (await db.question.findMany({ select: { id: true, gameId: true } })).map((q) => [q.id, q.gameId]),
-  );
-  const progress = new Map<string, Map<string, number>>(); // gameId -> userId -> answered
-  for (const c of counts) {
-    const gid = qToGame.get(c.questionId);
-    if (!gid) continue;
-    const m = progress.get(gid) ?? new Map();
-    m.set(c.userId, (m.get(c.userId) ?? 0) + 1);
-    progress.set(gid, m);
+  const answers = await db.answer.findMany({ where: { coupleId: couple.id }, select: { userId: true, questionId: true } });
+  const byQ = new Map<string, Set<string>>();
+  for (const a of answers) {
+    const s = byQ.get(a.questionId) ?? new Set();
+    s.add(a.userId);
+    byQ.set(a.questionId, s);
   }
   return games.map((g) => {
-    const total = g._count.questions;
-    const p = progress.get(g.id);
-    const mine = p?.get(user.id) ?? 0;
-    const theirs = couple.partner ? (p?.get(couple.partner.id) ?? 0) : 0;
+    const total = g.questions.length;
+    const count = (uid?: string) => (uid ? g.questions.filter((q) => byQ.get(q.id)?.has(uid)).length : 0);
+    const mine = count(user.id);
+    const theirs = count(couple.partner?.id);
+    const access = gameAccess(g, premium, dailyId);
     return {
       id: g.id,
       slug: g.slug,
@@ -47,7 +30,9 @@ export async function listGames(user: User, couple: CoupleView) {
       format: g.format,
       isFree: g.isFree,
       isTrending: g.isTrending,
-      category: { slug: g.category.slug, title: g.category.title, emoji: g.category.emoji, isAdult: g.category.isAdult },
+      isDaily: g.id === dailyId,
+      locked: access === "locked",
+      category: { slug: g.category.slug, title: g.category.title, isAdult: g.category.isAdult },
       total,
       mine,
       meDone: total > 0 && mine >= total,
@@ -68,16 +53,5 @@ export async function getGameWithState(slug: string, user: User, couple: CoupleV
   const mine = answers.filter((a) => a.userId === user.id);
   const theirs = couple.partner ? answers.filter((a) => a.userId === couple.partner!.id) : [];
   const total = game.questions.length;
-  return {
-    game,
-    mine,
-    theirs,
-    meDone: mine.length >= total,
-    partnerDone: !!couple.partner && theirs.length >= total,
-  };
-}
-
-export async function canPlay(game: { isFree: boolean }, user: User, couple: CoupleView) {
-  if (game.isFree) return true;
-  return !!(await getPremiumUntil([user.id, couple.partner?.id]));
+  return { game, mine, theirs, meDone: mine.length >= total, partnerDone: !!couple.partner && theirs.length >= total };
 }

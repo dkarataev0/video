@@ -5,13 +5,14 @@ export const APP_TAGLINE = "Вопросы и мини-игры для пар: �
 
 export type Pastel = "lavender" | "pink" | "peach" | "mint" | "sky" | "lemon";
 
-export const PASTELS: Record<Pastel, { bg: string; ink: string; soft: string }> = {
-  lavender: { bg: "#EEE8FF", ink: "#6B4FD8", soft: "#F6F2FF" },
-  pink: { bg: "#FFE3EF", ink: "#D63D86", soft: "#FFF1F7" },
-  peach: { bg: "#FFE7D9", ink: "#D9692E", soft: "#FFF3EB" },
-  mint: { bg: "#DDF5EA", ink: "#2E9A6A", soft: "#EEFAF4" },
-  sky: { bg: "#E2F0FF", ink: "#3A7BD5", soft: "#F0F7FF" },
-  lemon: { bg: "#FFF4CF", ink: "#B48A0B", soft: "#FFFAE7" },
+/** Пастельные заливки: CSS-переменные, чтобы тёмная тема их приглушала */
+export const PASTELS: Record<Pastel, { bg: string; ink: string }> = {
+  lavender: { bg: "var(--p-lavender)", ink: "var(--pi-lavender)" },
+  pink: { bg: "var(--p-pink)", ink: "var(--pi-pink)" },
+  peach: { bg: "var(--p-peach)", ink: "var(--pi-peach)" },
+  mint: { bg: "var(--p-mint)", ink: "var(--pi-mint)" },
+  sky: { bg: "var(--p-sky)", ink: "var(--pi-sky)" },
+  lemon: { bg: "var(--p-lemon)", ink: "var(--pi-lemon)" },
 };
 
 export type FormatKey =
@@ -75,14 +76,18 @@ export const CATEGORIES: CategoryMeta[] = [
   { slug: "work", title: "Школа и работа", emoji: "briefcase", color: "sky" },
   { slug: "lifestyle", title: "Образ жизни", emoji: "herb", color: "mint" },
   { slug: "food", title: "Еда", emoji: "pizza", color: "pink" },
+  { slug: "new-year", title: "Новый год вдвоём", emoji: "gift", color: "sky" },
 ];
 
 export const AVATAR_EMOJIS = ["smile", "fox", "cat", "bear", "panda", "rabbit", "frog", "cool", "smilehearts", "blossom"];
 
-export const PLANS = {
-  "1m": { id: "1m", months: 1, price: 299, title: "1 месяц", note: "Попробовать всё" },
-  "3m": { id: "3m", months: 3, price: 699, title: "3 месяца", note: "Выгоднее на 22%" },
-} as const;
-export type PlanId = keyof typeof PLANS;
+/** Тематические наборы: разовая покупка для тех, у кого нет подписки. В Premium уже входят. */
+export const PACKS = [
+  { slug: "new-year", title: "Новый год вдвоём", emoji: "gift", categories: ["new-year"] },
+  { slug: "adult", title: "18+", emoji: "fire", categories: ["adult"] },
+  { slug: "travel", title: "Путешествия", emoji: "plane", categories: ["travel"] },
+] as const;
+export type PackSlug = (typeof PACKS)[number]["slug"];
 
 export const PREMIUM_GAMES_COUNT = "250+";
+export const SUBSCRIPTION_PERIOD_SECONDS = 2592000; // 30 дней — единственное значение, которое принимает Telegram

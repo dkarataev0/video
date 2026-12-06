@@ -1,12 +1,17 @@
-import { apiAuth, fail, json } from "@/lib/server/api";
+import { fail, json, withAuth } from "@/lib/server/api";
 import { joinCouple } from "@/lib/server/users";
+import { notify, esc } from "@/lib/server/notify";
+import { db } from "@/lib/server/db";
 
-export async function POST(req: Request) {
-  const a = await apiAuth();
-  if (!a) return fail("unauthorized", 401);
+export const POST = withAuth(async (req, { user }) => {
   const body = await req.json().catch(() => ({}));
   const code = typeof body.code === "string" ? body.code : "";
-  if (!code) return fail("Введите код");
-  const r = await joinCouple(a.user.id, code);
-  return r.ok ? json(r) : fail(r.error);
-}
+  if (!code) return fail("Нет кода приглашения");
+  const r = await joinCouple(user.id, code);
+  if (!r.ok) return fail(r.error);
+  const c = await db.couple.findUnique({ where: { id: r.coupleId }, include: { user1: true } });
+  if (c && c.user1Id !== user.id) {
+    await notify(c.user1, `💞 ${esc(user.name || "Партнёр")} принял(а) приглашение! У вас 3 дня Premium в подарок — начните со Стартера.`, { button: { text: "Играть" } });
+  }
+  return json(r);
+});

@@ -1,19 +1,71 @@
 @import "tailwindcss";
 
+/* Палитра через CSS-переменные: светлая тема по умолчанию, тёмная — html[data-theme="dark"] (colorScheme Telegram) */
+:root {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --soft: #f3f0f6;
+  --ink: #2d2a32;
+  --muted: #6c6180;
+  --line: #efe9f3;
+  --badge: #ffe3ef;
+  --p-lavender: #eee8ff;
+  --p-pink: #ffe3ef;
+  --p-peach: #ffe7d9;
+  --p-mint: #ddf5ea;
+  --p-sky: #e2f0ff;
+  --p-lemon: #fff4cf;
+  --pi-lavender: #6b4fd8;
+  --pi-pink: #d63d86;
+  --pi-peach: #c45a22;
+  --pi-mint: #24845a;
+  --pi-sky: #2f6cc4;
+  --pi-lemon: #94700a;
+  --particle: #8ec5ff;
+}
+html[data-theme="dark"] {
+  --bg: #1c1a20;
+  --card: #26232b;
+  --soft: #302c36;
+  --ink: #f3eef6;
+  --muted: #aea4bb;
+  --line: #36313d;
+  --badge: #43233a;
+  --p-lavender: #2c2840;
+  --p-pink: #3a2532;
+  --p-peach: #392b25;
+  --p-mint: #1f3229;
+  --p-sky: #212d3c;
+  --p-lemon: #34301f;
+  --pi-lavender: #b9a8ff;
+  --pi-pink: #ff8ec0;
+  --pi-peach: #f5a374;
+  --pi-mint: #6fd3a1;
+  --pi-sky: #8cbcf7;
+  --pi-lemon: #e8c55a;
+  --particle: #4f7fb3;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-badge: var(--badge);
+  --color-lavender: var(--p-lavender);
+  --color-pink: var(--p-pink);
+  --color-peach: var(--p-peach);
+  --color-mint: var(--p-mint);
+  --color-sky: var(--p-sky);
+  --color-lemon: var(--p-lemon);
+}
+
 @theme {
   --font-sans: var(--font-nunito), ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #2d2a32;
-  --color-muted: #6c6180;
-  --color-line: #efe9f3;
   --color-accent: #d63d86;
   --color-accent-2: #e85a9b;
-  --color-badge: #ffe3ef;
-  --color-lavender: #eee8ff;
-  --color-pink: #ffe3ef;
-  --color-peach: #ffe7d9;
-  --color-mint: #ddf5ea;
-  --color-sky: #e2f0ff;
-  --color-lemon: #fff4cf;
   --radius-card: 26px;
   --shadow-accent: 0 10px 24px rgba(214, 61, 134, 0.28);
   --shadow-soft: 0 8px 30px rgba(73, 52, 102, 0.08);
@@ -41,8 +93,9 @@
     overflow-x: clip;
   }
   body {
-    @apply bg-white font-sans text-base text-ink antialiased;
+    @apply bg-bg font-sans text-base text-ink antialiased;
   }
+  html[data-theme="dark"] { color-scheme: dark; }
   :focus-visible {
     outline: 3px solid rgba(214, 61, 134, 0.45);
     outline-offset: 2px;
@@ -86,7 +139,17 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+/* Mini App: высота из Telegram, отступы под элементы Telegram в полноэкранном режиме */
+@utility tma-screen {
+  min-height: var(--tg-viewport-stable-height, 100dvh);
+  padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+  padding-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
+  padding-left: var(--tg-safe-area-inset-left, 0px);
+  padding-right: var(--tg-safe-area-inset-right, 0px);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .particles { display: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

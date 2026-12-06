@@ -3,6 +3,7 @@ import { m, type PanInfo } from "framer-motion";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FORMATS, PASTELS } from "@/lib/catalog";
 import { Emoji } from "./ui/Emoji";
+import { haptic } from "@/lib/tg/webapp";
 
 const N = FORMATS.length;
 
@@ -22,6 +23,8 @@ export function FormatCarousel({ autoPlay = true, compact = false }: { autoPlay?
   const id = useId();
 
   const go = useCallback((dir: number) => setActive((a) => (a + dir + N) % N), []);
+  // ручное листание — с тактильным откликом Telegram
+  const nav = useCallback((dir: number) => { haptic.select(); go(dir); }, [go]);
 
   // Автопрокрутка только когда карусель на экране, вкладка активна и пользователь не взаимодействует
   useEffect(() => {
@@ -43,8 +46,8 @@ export function FormatCarousel({ autoPlay = true, compact = false }: { autoPlay?
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const swipe = info.offset.x + info.velocity.x * 0.2;
-    if (swipe < -40) go(1);
-    else if (swipe > 40) go(-1);
+    if (swipe < -40) nav(1);
+    else if (swipe > 40) nav(-1);
   };
 
   const cardW = compact ? 200 : 228;
@@ -62,8 +65,8 @@ export function FormatCarousel({ autoPlay = true, compact = false }: { autoPlay?
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       onKeyDown={(e) => {
-        if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
-        if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+        if (e.key === "ArrowRight") { e.preventDefault(); nav(1); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); nav(-1); }
       }}
     >
       <m.div
@@ -103,17 +106,17 @@ export function FormatCarousel({ autoPlay = true, compact = false }: { autoPlay?
               onClick={() => off !== 0 && setActive(i)}
             >
               {f.trend && (
-                <span className="absolute right-4 top-4 rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-extrabold text-accent">
+                <span className="absolute right-4 top-4 rounded-full bg-card/80 px-2.5 py-0.5 text-xs font-extrabold text-accent">
                   🔥 тренд
                 </span>
               )}
               <div className="relative mx-auto mt-4 flex h-[58%] items-center justify-center">
-                <span className="absolute h-28 w-28 rounded-full bg-white/60 blur-xl" />
+                <span className="absolute h-28 w-28 rounded-full bg-card/60 blur-xl" />
                 <Emoji name={f.emoji} size={compact ? 96 : 110} className="relative drop-shadow-[0_12px_14px_rgba(0,0,0,0.12)]" />
                 <Emoji name={f.extras[0]} size={40} className="absolute left-1 top-1 -rotate-12 animate-float" />
                 <Emoji name={f.extras[1]} size={34} className="absolute bottom-1 right-2 rotate-12 animate-float [animation-delay:-6s]" />
               </div>
-              <p className="mt-3 text-center text-[19px] font-extrabold leading-tight" style={{ color: "#2D2A32" }}>
+              <p className="mt-3 text-center text-[19px] font-extrabold leading-tight" style={{ color: "var(--ink)" }}>
                 {f.title}
               </p>
               {!compact && <p className="mt-1 line-clamp-2 text-center text-[13px] leading-snug text-muted">{f.short}</p>}
@@ -125,36 +128,25 @@ export function FormatCarousel({ autoPlay = true, compact = false }: { autoPlay?
       <div className="mt-4 flex items-center justify-center gap-3">
         <button
           type="button"
-          onClick={() => go(-1)}
+          onClick={() => nav(-1)}
           aria-controls={`${id}-slides`}
           aria-label="Предыдущий формат"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)] transition hover:scale-105"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-ink shadow-[var(--shadow-soft)] transition"
         >
           <Chevron dir="left" />
         </button>
-        <div className="flex items-center gap-0.5" aria-label="Выбор слайда" role="group">
+        {/* Точки — только индикатор (мелкие цели касания не делаем интерактивными) */}
+        <div className="flex items-center gap-1.5" aria-hidden="true">
           {FORMATS.map((f, i) => (
-            <button
-              key={f.key}
-              type="button"
-              aria-current={i === active ? "true" : undefined}
-              aria-label={`Слайд ${i + 1}: ${f.title}`}
-              aria-controls={`${id}-slides`}
-              onClick={() => setActive(i)}
-              className="flex h-6 min-w-6 items-center justify-center"
-            >
-              <span
-                className={`block h-2 rounded-full transition-all duration-300 ${i === active ? "w-5 bg-accent" : "w-2 bg-[#E6DDEA]"}`}
-              />
-            </button>
+            <span key={f.key} className={`block h-2 rounded-full transition-all duration-300 ${i === active ? "w-5 bg-accent" : "w-2 bg-line"}`} />
           ))}
         </div>
         <button
           type="button"
-          onClick={() => go(1)}
+          onClick={() => nav(1)}
           aria-controls={`${id}-slides`}
           aria-label="Следующий формат"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)] transition hover:scale-105"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-card text-ink shadow-[var(--shadow-soft)] transition"
         >
           <Chevron dir="right" />
         </button>

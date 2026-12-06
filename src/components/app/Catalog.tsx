@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { haptic } from "@/lib/tg/webapp";
 import { GameCard, type GameCardData } from "./GameCard";
 import { Emoji } from "../ui/Emoji";
 import { CATEGORIES, FORMATS } from "@/lib/catalog";
@@ -23,20 +24,20 @@ export function Catalog({ cards, topics, me, partner }: { cards: Card[]; topics:
 
   return (
     <div>
-      <div role="tablist" aria-label="Группировка" className="mb-3 inline-flex rounded-full bg-[#F3F0F6] p-1">
+      <div role="tablist" aria-label="Группировка" className="mb-3 inline-flex rounded-full bg-soft p-1">
         {(["topics", "formats"] as const).map((k) => (
           <button
             key={k}
             role="tab"
             aria-selected={mode === k}
-            onClick={() => { setMode(k); setFilter(null); }}
-            className={`h-9 rounded-full px-4 text-sm font-extrabold transition ${mode === k ? "bg-white text-ink shadow" : "text-muted"}`}
+            onClick={() => { haptic.select(); setMode(k); setFilter(null); }}
+            className={`h-9 rounded-full px-4 text-sm font-extrabold transition ${mode === k ? "bg-card text-ink shadow" : "text-muted"}`}
           >
             {k === "topics" ? "По темам" : "По форматам"}
           </button>
         ))}
       </div>
-      <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5" role="group" aria-label="Фильтр">
+      <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Фильтр">
         <Chip on={!filter} onClick={() => setFilter(null)}>Все</Chip>
         {chips.map((c) => (
           <Chip key={c.id} on={filter === c.id} onClick={() => setFilter(filter === c.id ? null : c.id)}>
@@ -57,7 +58,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-extrabold transition ${on ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-line hover:ring-[#DCD2E4]"}`}
+      className={`flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-extrabold transition ${on ? "bg-accent text-white" : "bg-card text-ink ring-1 ring-line"}`}
     >
       {children}
     </button>
