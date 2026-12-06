@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GameFormat {
+  WHO_MORE // У кого больше шансов?
+  WHAT_AM_I // Какой я?
+  DRAW // Рисовать
+  THIS_OR_THAT // Это или то?
+  AGREE // Согласен / Не согласен
+  NEVER // Я никогда не
+  PREFER // Что тебе больше нравится?
+  DEEP_TALK // Глубокие беседы
+  PHOTO // Ответь с помощью фотографии
+  DISCUSS // Обсуди перед…
+}
+
+model User {
+  id             String    @id @default(cuid())
+  name           String    @default("")
+  /// "emoji:<name>" | "media:<id>" | внешний URL аватара провайдера
+  avatar         String?
+  vkId           String?   @unique @map("vk_id")
+  yandexId       String?   @unique @map("yandex_id")
+  telegramId     String?   @unique @map("telegram_id")
+  /// slug'и выбранных тем из онбординга
+  topics         String[]  @default([])
+  ageConfirmedAt DateTime? @map("age_confirmed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  coupleAsFirst  Couple?        @relation("CoupleUser1")
+  coupleAsSecond Couple?        @relation("CoupleUser2")
+  answers        Answer[]
+  subscriptions  Subscription[]
+  media          Media[]
+
+  @@map("users")
+}
+
+model Couple {
+  id         String   @id @default(cuid())
+  user1Id    String   @unique @map("user1_id")
+  user2Id    String?  @unique @map("user2_id")
+  inviteCode String   @unique @map("invite_code")
+  createdAt  DateTime @default(now()) @map("created_at")
+  pairedAt   DateTime? @map("paired_at")
+
+  user1     User       @relation("CoupleUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2     User?      @relation("CoupleUser2", fields: [user2Id], references: [id], onDelete: SetNull)
+  answers   Answer[]
+  media     Media[]
+  reminders Reminder[]
+
+  @@map("couples")
+}
+
+model Category {
+  id      String  @id @default(cuid())
+  slug    String  @unique
+  title   String
+  emoji   String
+  color   String
+  isAdult Boolean @default(false) @map("is_adult")
+  order   Int     @default(0)
+  games   Game[]
+
+  @@map("categories")
+}
+
+model Game {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  description String     @default("")
+  format      GameFormat
+  categoryId  String     @map("category_id")
+  isFree      Boolean    @default(false) @map("is_free")
+  isTrending  Boolean    @default(false) @map("is_trending")
+  order       Int        @default(0)
+
+  category  Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  questions Question[]
+  reminders Reminder[]
+
+  @@index([categoryId])
+  @@map("games")
+}
+
+model Question {
+  id      String   @id @default(cuid())
+  gameId  String   @map("game_id")
+  order   Int      @default(0)
+  text    String
+  /// варианты ответа; пусто для форматов со свободным ответом/рисунком/фото
+  options String[] @default([])
+
+  game    Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([gameId])
+  @@map("questions")
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  questionId String   @map("question_id")
+  coupleId   String   @map("couple_id")
+  /// { kind: "option", value } | { kind: "text", text } | { kind: "media", mediaId }
+  value      Json
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  couple   Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@unique([coupleId, userId, questionId])
+  @@index([coupleId])
+  @@map("answers")
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  ownerId   String   @map("owner_id")
+  /// null — аватар; иначе — ответ (рисунок/фото), виден только паре
+  coupleId  String?  @map("couple_id")
+  mime      String
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  owner  User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  couple Couple? @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+
+  @@map("media")
+}
+
+model Subscription {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  /// "1m" | "3m"
+  plan      String
+  /// сумма в рублях
+  amount    Int
+  /// pending | succeeded | canceled
+  status    String    @default("pending")
+  paymentId String?   @unique @map("payment_id")
+  paidUntil DateTime? @map("paid_until")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("subscriptions")
+}
+
+model Reminder {
+  id         String   @id @default(cuid())
+  coupleId   String   @map("couple_id")
+  gameId     String   @map("game_id")
+  fromUserId String   @map("from_user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  couple Couple @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  game   Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([coupleId, gameId])
+  @@map("reminders")
+}
