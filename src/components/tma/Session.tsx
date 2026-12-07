@@ -7,9 +7,8 @@ import { Splash, ErrorScreen } from "./Screens";
 export type Person = { id: string; name: string; avatar: string | null };
 export type PremiumView = {
   active: boolean;
-  source: "subscription" | "gift" | "trial" | null;
+  source: "subscription" | "gift" | null;
   until: string | null;
-  trialUntil: string | null;
   packs: string[];
   subscription: { status: "active" | "canceled" | "expired"; paidUntil: string; priceStars: number; canceledAt: string | null; payerName: string; isPayer: boolean } | null;
 };

@@ -69,7 +69,7 @@ function Join() {
             <Avatar avatar={boot.user.avatar ?? "emoji:smile"} name={boot.user.name} size={96} ring="var(--p-lavender)" />
           </div>
           <h1 className="mt-6 text-[28px] font-extrabold leading-tight">{data.inviter.name} приглашает тебя играть вдвоём</h1>
-          <p className="mt-2 max-w-sm text-muted">Отвечайте каждый со своего телефона и смотрите, где ваши ответы совпали. После присоединения — 3 дня Premium в подарок.</p>
+          <p className="mt-2 max-w-sm text-muted">Отвечайте каждый со своего телефона и смотрите, где ваши ответы совпали.</p>
           {err && <p role="alert" className="mt-4 text-sm font-bold text-accent">{err}</p>}
         </>
       )}

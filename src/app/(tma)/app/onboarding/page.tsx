@@ -180,7 +180,7 @@ export default function OnboardingPage() {
             {inviteStep &&
               (partner ? (
                 <div className="flex flex-col items-center text-center">
-                  <ScreenTitle emoji="party" title={`Вы в паре с ${partner.name}!`} sub="Стартовые игры уже ждут, а 3 дня Premium — в подарок." />
+                  <ScreenTitle emoji="party" title={`Вы в паре с ${partner.name}!`} sub="Стартовые игры и «Игра дня» уже ждут — начните прямо сейчас." />
                   <div className="mt-8"><Avatar avatar={partner.avatar} name={partner.name} size={120} ring="var(--p-pink)" /></div>
                 </div>
               ) : (

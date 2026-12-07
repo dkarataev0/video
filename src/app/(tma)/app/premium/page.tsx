@@ -194,7 +194,6 @@ function Status({ p, justPaid }: { p: PremiumView; justPaid: boolean }) {
   if (justPaid && !p.active) return <p className="mt-4 rounded-2xl bg-card/80 px-4 py-2 text-sm font-bold">Оплата прошла — подтверждаем… Экран обновится сам.</p>;
   if (!p.active || !p.until) return null;
   const label =
-    p.source === "trial" ? `Пробный период до ${fmtDate(p.until)}` :
     p.source === "gift" ? `Подарок активен до ${fmtDate(p.until)}` :
     p.subscription?.status === "canceled" ? `Активен до ${fmtDate(p.until)}, автопродление выключено` :
     `Активен · следующее списание ${fmtDate(p.until)}`;

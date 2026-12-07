@@ -2,7 +2,7 @@ import { db } from "@/lib/server/db";
 import { fail, json, withAuth } from "@/lib/server/api";
 import { invalidateConfig } from "@/lib/server/config";
 
-const KEYS = new Set(["premium_price_stars", "premium_price_variants", "winback_price_stars", "gift_price_stars", "pack_price_stars", "trial_days"]);
+const KEYS = new Set(["premium_price_stars", "premium_price_variants", "winback_price_stars", "gift_price_stars", "pack_price_stars"]);
 
 /** Цены без релиза. value = число или массив чисел (A/B), null — удалить ключ */
 export const POST = withAuth(async (req, { isAdmin }) => {

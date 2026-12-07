@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 
 export const FUNNEL = [
-  "onboarding_done", "partner_joined", "first_result", "paywall_shown", "trial_started",
+  "onboarding_done", "partner_joined", "first_result", "paywall_shown",
   "purchase", "renewal", "cancel", "reactivate", "refund",
 ] as const;
 export type FunnelEvent = (typeof FUNNEL)[number];

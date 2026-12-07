@@ -41,25 +41,7 @@ export async function runCron(now = new Date()) {
     if (r.sent) report.renewReminders++;
   }
 
-  // 3. Пробный Premium: напоминание за день до конца
-  const trials = await db.couple.findMany({
-    where: { trialReminderSent: false, trialUntil: { gt: now, lte: new Date(now.getTime() + DAY) } },
-    include: { user1: true, user2: true },
-  });
-  report.trialReminders = 0;
-  for (const c of trials) {
-    await db.couple.update({ where: { id: c.id }, data: { trialReminderSent: true } });
-    if (await activeSubscription(c.id)) continue;
-    for (const u of [c.user1, c.user2]) {
-      if (!u) continue;
-      const r = await notify(u, `⏳ Завтра закончится пробный Premium. Стартер и «Игра дня» останутся бесплатными, а чтобы сохранить все игры — оформите Premium для пары.`, {
-        button: { text: "Оставить Premium", startParam: "premium" },
-      });
-      if (r.sent) report.trialReminders++;
-    }
-  }
-
-  // 4. Через 7 дней после окончания — предложение вернуться по сниженной цене
+  // 3. Через 7 дней после окончания — предложение вернуться по сниженной цене
   const { winbackPriceStars } = await getConfig();
   const lapsed = await db.subscription.findMany({
     where: { status: "expired", winbackSentAt: null, paidUntil: { lt: new Date(now.getTime() - 7 * DAY), gt: new Date(now.getTime() - 30 * DAY) } },
@@ -75,7 +57,7 @@ export async function runCron(now = new Date()) {
     if (r.sent) report.winback++;
   }
 
-  // 5. «Вопрос дня» + серия (с 10:00 по Москве)
+  // 4. «Вопрос дня» + серия (с 10:00 по Москве)
   report.daily = 0;
   const mskHour = (now.getUTCHours() + 3) % 24;
   const daily = mskHour >= 10 ? await gameOfDay(now) : null;

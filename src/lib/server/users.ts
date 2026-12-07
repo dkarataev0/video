@@ -4,7 +4,6 @@ import { db } from "./db";
 import { inviteCode } from "./crypto";
 import type { TgUser } from "./tma";
 import { track } from "./events";
-import { getConfig } from "./config";
 
 const isUniqueError = (e: unknown, field?: string) => {
   const err = e as { code?: string; meta?: { target?: unknown } };
@@ -89,8 +88,6 @@ export async function joinCouple(userId: string, rawCode: string): Promise<JoinR
   const mine = await db.couple.findFirst({ where: { OR: [{ user1Id: userId }, { user2Id: userId }] } });
   if (mine?.user2Id) return { ok: false, error: "Сначала выйдите из текущей пары в профиле" };
 
-  const { trialDays } = await getConfig();
-  const trialUntil = new Date(Date.now() + trialDays * 86400_000);
   await db.$transaction(async (tx) => {
     if (mine) {
       // Подписку и наборы, купленные до пары, переносим в новую пару
@@ -100,11 +97,10 @@ export async function joinCouple(userId: string, rawCode: string): Promise<JoinR
     }
     await tx.couple.update({
       where: { id: target.id },
-      data: { user2Id: userId, pairedAt: new Date(), trialUntil: target.trialUntil ?? trialUntil },
+      data: { user2Id: userId, pairedAt: new Date() },
     });
   });
   await track("partner_joined", { userId, coupleId: target.id });
-  if (!target.trialUntil) await track("trial_started", { userId, coupleId: target.id, props: { days: trialDays } });
   return { ok: true, coupleId: target.id };
 }
 

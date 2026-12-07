@@ -13,7 +13,6 @@ export type AppConfig = {
   winbackPriceStars: number;
   giftPriceStars: number;
   packPriceStars: number;
-  trialDays: number;
 };
 
 let cache: { at: number; value: AppConfig } | null = null;
@@ -31,7 +30,6 @@ export async function getConfig(): Promise<AppConfig> {
     winbackPriceStars: num("winback_price_stars", Math.max(1, Math.round(premium * 0.6))),
     giftPriceStars: num("gift_price_stars", premium),
     packPriceStars: num("pack_price_stars", Math.max(1, Math.round(premium * 0.5))),
-    trialDays: num("trial_days", 3),
   };
   cache = { at: Date.now(), value };
   return value;

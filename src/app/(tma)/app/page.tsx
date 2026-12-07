@@ -18,7 +18,6 @@ type Home = {
   games: (Omit<GameCardData, "categoryTitle" | "format"> & { format: FormatKey; category: { slug: string; title: string } })[];
 };
 
-const daysLeft = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400_000));
 
 export default function HomePage() {
   const { boot } = useSession();
@@ -73,14 +72,6 @@ export default function HomePage() {
           )}
         </div>
       </section>
-
-      {p.source === "trial" && p.until && (
-        <Link href="/app/premium" className="flex min-h-11 items-center gap-3 rounded-[22px] bg-lemon px-4 py-3">
-          <Emoji name="gift" size={32} />
-          <p className="flex-1 text-[14px] font-bold">Пробный Premium: осталось {daysLeft(p.until)} дн. Все игры открыты.</p>
-          <span className="font-extrabold text-accent">›</span>
-        </Link>
-      )}
 
       {daily && (
         <section aria-labelledby="daily-title">

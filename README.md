@@ -54,7 +54,7 @@ npm run dev
 6. **Webhook и кнопка меню:** откройте `https://<домен>/api/telegram/setup?secret=<WEBHOOK_SECRET>` (или локально
    `npm run bot:setup`) — ставит webhook `https://<домен>/api/telegram/webhook` с `secret_token`, Menu Button
    «Открыть игры» → Mini App, команды `/start /premium /support /paysupport /terms`.
-7. **Крон** (истечение подписок, напоминание за 3 дня до списания, конец пробного периода, winback, «Вопрос дня»):
+7. **Крон** (истечение подписок, напоминание за 3 дня до списания, winback, «Вопрос дня»):
    на Vercel уже настроен в `vercel.json` (раз в день в 10:05 МСК; задайте `CRON_SECRET`). На другом хостинге:
    `curl -H "Authorization: Bearer $WEBHOOK_SECRET" https://<домен>/api/cron` раз в час или раз в день.
    Доступ к Premium считается по датам, поэтому редкий крон не продлевает и не обрывает доступ.
@@ -92,10 +92,10 @@ Login to another account → Test; на Desktop — Shift+Alt+правый кл�
   2592000), `pre_checkout_query` проверяет payload и отсутствие активной подписки, `successful_payment` создаёт/продлевает
   подписку (`is_first_recurring` / `is_recurring`, `subscription_expiration_date`), каждый `telegram_payment_charge_id`
   сохраняется в `payments`. Отключение — `editUserStarSubscription`, возврат — `refundStarPayment`.
-  Ещё: «Попросить партнёра», подарок на 30 дней, разовые наборы (Новый год, 18+, Путешествия), пробные 3 дня после
-  присоединения партнёра, winback. Цены и A/B-варианты — таблица `app_config` (редактор в `/app/admin`).
+  Ещё: «Попросить партнёра», подарок на 30 дней, разовые наборы (Новый год, 18+, Путешествия),
+  winback. Пробного периода нет — Premium только после оплаты (или подарком). Цены и A/B-варианты — таблица `app_config` (редактор в `/app/admin`).
 - **Бесплатно всегда:** Стартер и «Игра дня» (новая каждый день для всех). Результаты бесплатных игр не закрываются. Рекламы нет.
-- **Аналитика:** таблица `events` — `onboarding_done, partner_joined, first_result, paywall_shown, trial_started,
+- **Аналитика:** таблица `events` — `onboarding_done, partner_joined, first_result, paywall_shown,
   purchase, renewal, cancel, reactivate, refund`; дашборд `/app/admin`.
 - **Хранилище:** прогресс онбординга и черновики ответов — Telegram CloudStorage.
 

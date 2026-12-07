@@ -32,19 +32,20 @@ async function pair() {
   return { ta, tb, a, b, couple: await getCouple(a.id) };
 }
 
-test("пробный Premium 3 дня после присоединения партнёра", async () => {
+test("пробного периода нет: после присоединения партнёра Premium не активен", async () => {
   const { couple } = await pair();
-  const p = await getPremium(couple);
-  assert.equal(p.active, true);
-  assert.equal(p.source, "trial");
-  const days = (couple.trialUntil!.getTime() - Date.now()) / 86400_000;
-  assert.ok(days > 2.9 && days <= 3.01, `trial days ${days}`);
+  assert.equal(couple.trialUntil, null);
+  let p = await getPremium(couple);
+  assert.equal(p.active, false);
+  assert.equal(p.source, null);
+  // старое значение trial_until в базе доступа не даёт
+  await db.couple.update({ where: { id: couple.id }, data: { trialUntil: new Date(Date.now() + 3 * 86400_000) } });
+  p = await getPremium(await getCouple(couple.user1Id));
+  assert.equal(p.active, false);
 });
 
 test("подписка: счёт → pre_checkout → первая оплата → продление → отмена → истечение", async () => {
   const { ta, tb, a, b, couple } = await pair();
-  // уберём триал, чтобы видеть именно подписку
-  await db.couple.update({ where: { id: couple.id }, data: { trialUntil: new Date(Date.now() - 1000) } });
 
   const inv = await createSubscriptionInvoice(b, couple, "sub");
   const payload = payloadOf(inv.link);
@@ -112,7 +113,6 @@ test("подписка: счёт → pre_checkout → первая оплата 
 
 test("отменённая подписка истекает ровно в paid_until; winback-счёт по сниженной цене", async () => {
   const { tb, b, couple } = await pair();
-  await db.couple.update({ where: { id: couple.id }, data: { trialUntil: new Date(Date.now() - 1000) } });
   const inv = await createSubscriptionInvoice(b, couple, "sub");
   await pay(tb, payloadOf(inv.link), inv.price, { is_recurring: true, is_first_recurring: true, subscription_expiration_date: Math.floor(Date.now() / 1000) + 86400 });
   await setAutoRenew(b, couple.id, false);
@@ -131,7 +131,6 @@ test("отменённая подписка истекает ровно в paid_
 
 test("возврат выключает доступ, оплаченный этим платежом", async () => {
   const { tb, b, couple } = await pair();
-  await db.couple.update({ where: { id: couple.id }, data: { trialUntil: null } });
   const inv = await createSubscriptionInvoice(b, couple, "sub");
   await pay(tb, payloadOf(inv.link), inv.price, { is_recurring: true, is_first_recurring: true, subscription_expiration_date: Math.floor(Date.now() / 1000) + 30 * 86400 });
   const payment = await db.payment.findFirstOrThrow({ where: { userId: b.id } });
@@ -144,7 +143,6 @@ test("возврат выключает доступ, оплаченный эт�
 
 test("набор открывает только свои игры; входит в подписку", async () => {
   const { ta, a, couple } = await pair();
-  await db.couple.update({ where: { id: couple.id }, data: { trialUntil: null } });
   const inv = await createPackInvoice(a, couple, "travel");
   const payload = payloadOf(inv.link);
   assert.deepEqual(await handlePreCheckout(ta.id, payload), { ok: true });
@@ -163,7 +161,6 @@ test("набор открывает только свои игры; входит
 test("подарок: оплата без автопродления → активация другой парой на 30 дней", async () => {
   const buyer = await pair();
   const receiver = await pair();
-  await db.couple.update({ where: { id: receiver.couple.id }, data: { trialUntil: null } });
   const inv = await createGiftInvoice(buyer.a);
   const payload = payloadOf(inv.link);
   assert.deepEqual(await handlePreCheckout(buyer.ta.id, payload), { ok: true });

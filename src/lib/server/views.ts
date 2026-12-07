@@ -31,7 +31,6 @@ export function premiumView(p: PremiumState, userId: string) {
     active: p.active,
     source: p.source,
     until: p.until,
-    trialUntil: p.trialUntil,
     packs: p.packs,
     subscription: s
       ? { status: s.status, paidUntil: s.paidUntil, priceStars: s.priceStars, canceledAt: s.canceledAt, payerName: s.payer.name, isPayer: s.payerUserId === userId }

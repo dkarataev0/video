@@ -12,7 +12,7 @@ type Stats = {
   activeSubscriptions: number; canceledSubscriptions: number;
   churn: { month: string; activeAtStart: number; started: number; churned: number; rate: number | null }[];
   funnel: { name: string; count: number }[];
-  config: { premiumPriceStars: number; premiumPriceVariants: number[] | null; winbackPriceStars: number; giftPriceStars: number; packPriceStars: number; trialDays: number };
+  config: { premiumPriceStars: number; premiumPriceVariants: number[] | null; winbackPriceStars: number; giftPriceStars: number; packPriceStars: number };
   payments: { id: string; kind: string; amount: number; at: string; refunded: boolean; user: string; chargeId: string }[];
 };
 
@@ -25,7 +25,6 @@ const CONFIG_FIELDS: { key: string; label: string; get: (c: Stats["config"]) => 
   { key: "winback_price_stars", label: "Цена winback, ⭐", get: (c) => String(c.winbackPriceStars) },
   { key: "gift_price_stars", label: "Цена подарка, ⭐", get: (c) => String(c.giftPriceStars) },
   { key: "pack_price_stars", label: "Цена набора, ⭐", get: (c) => String(c.packPriceStars) },
-  { key: "trial_days", label: "Дней пробного Premium", get: (c) => String(c.trialDays) },
 ];
 
 /** Дашборд для ADMIN_TELEGRAM_IDS: конверсия, продления, отток, доход на пару, цены, возвраты */
@@ -150,7 +149,7 @@ function ConfigEditor({ config, onSaved }: { config: Stats["config"]; onSaved: (
   };
   return (
     <section className="rounded-[24px] bg-card p-4 ring-1 ring-line">
-      <h2 className="font-extrabold">Цены и пробный период</h2>
+      <h2 className="font-extrabold">Цены</h2>
       <p className="text-xs text-muted">Меняются без релиза, применяются в течение минуты.</p>
       <div className="mt-3 flex flex-col gap-2.5">
         {CONFIG_FIELDS.map((f) => (

@@ -39,7 +39,6 @@ export default function ProfilePage() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const premiumText =
     !p.active ? "Не активен" :
-    p.source === "trial" ? `Пробный до ${fmtDate(p.until!)}` :
     p.source === "gift" ? `Подарок до ${fmtDate(p.until!)}` :
     p.subscription?.status === "canceled" ? `До ${fmtDate(p.until!)}, без автопродления` :
     `Следующее списание ${fmtDate(p.until!)}`;

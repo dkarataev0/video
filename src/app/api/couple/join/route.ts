@@ -11,7 +11,7 @@ export const POST = withAuth(async (req, { user }) => {
   if (!r.ok) return fail(r.error);
   const c = await db.couple.findUnique({ where: { id: r.coupleId }, include: { user1: true } });
   if (c && c.user1Id !== user.id) {
-    await notify(c.user1, `💞 ${esc(user.name || "Партнёр")} принял(а) приглашение! У вас 3 дня Premium в подарок — начните со Стартера.`, { button: { text: "Играть" } });
+    await notify(c.user1, `💞 ${esc(user.name || "Партнёр")} принял(а) приглашение! Начните со Стартера — он бесплатный.`, { button: { text: "Играть" } });
   }
   return json(r);
 });

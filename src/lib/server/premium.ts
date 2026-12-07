@@ -6,9 +6,8 @@ import { PACKS } from "@/lib/catalog";
 
 export type PremiumState = {
   active: boolean;
-  source: "subscription" | "gift" | "trial" | null;
+  source: "subscription" | "gift" | null;
   until: Date | null;
-  trialUntil: Date | null;
   subscription: Awaited<ReturnType<typeof latestSubscription>>;
   packs: string[];
 };
@@ -23,7 +22,7 @@ export function latestSubscription(coupleId: string) {
   return db.subscription.findFirst({ where: { coupleId }, orderBy: { paidUntil: "desc" }, include: { payer: { select: { id: true, name: true } } } });
 }
 
-export async function getPremium(couple: Pick<Couple, "id" | "trialUntil" | "giftUntil">): Promise<PremiumState> {
+export async function getPremium(couple: Pick<Couple, "id" | "giftUntil">): Promise<PremiumState> {
   const now = new Date();
   const [sub, packs] = await Promise.all([
     latestSubscription(couple.id),
@@ -32,7 +31,6 @@ export async function getPremium(couple: Pick<Couple, "id" | "trialUntil" | "gif
   const candidates: [PremiumState["source"], Date | null | undefined][] = [
     ["subscription", sub && sub.status !== "expired" ? (sub.status === "active" ? new Date(sub.paidUntil.getTime() + RENEWAL_GRACE_MS) : sub.paidUntil) : null],
     ["gift", couple.giftUntil],
-    ["trial", couple.trialUntil],
   ];
   const live = candidates.filter(([, d]) => d && d > now) as [PremiumState["source"], Date][];
   // until — реальная дата окончания (без льготных часов)
@@ -42,7 +40,6 @@ export async function getPremium(couple: Pick<Couple, "id" | "trialUntil" | "gif
     active: live.length > 0,
     source: live[0]?.[0] ?? null,
     until,
-    trialUntil: couple.trialUntil,
     subscription: sub,
     packs: packs.map((p) => p.packSlug),
   };
