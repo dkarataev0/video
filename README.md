@@ -51,17 +51,29 @@ npm run dev
    | `TELEGRAM_TEST_ENV` | `true` — тестовое окружение Telegram |
    | `NEXT_PUBLIC_YM_ID` | Яндекс Метрика (необязательно) |
 
-6. **Webhook и кнопка меню:** `npm run bot:setup` — ставит webhook `https://<домен>/api/telegram/webhook`
-   с `secret_token`, Menu Button «Открыть игры» → Mini App, команды `/start /premium /help /paysupport`.
-7. **Крон раз в час** (истечение подписок, напоминание за 3 дня до списания, конец пробного периода,
-   winback через 7 дней, «Вопрос дня»):
-   `curl -H "Authorization: Bearer $WEBHOOK_SECRET" https://<домен>/api/cron` — Vercel Cron, GitHub Actions или crontab.
+6. **Webhook и кнопка меню:** откройте `https://<домен>/api/telegram/setup?secret=<WEBHOOK_SECRET>` (или локально
+   `npm run bot:setup`) — ставит webhook `https://<домен>/api/telegram/webhook` с `secret_token`, Menu Button
+   «Открыть игры» → Mini App, команды `/start /premium /support /paysupport /terms`.
+7. **Крон** (истечение подписок, напоминание за 3 дня до списания, конец пробного периода, winback, «Вопрос дня»):
+   на Vercel уже настроен в `vercel.json` (раз в день в 10:05 МСК; задайте `CRON_SECRET`). На другом хостинге:
+   `curl -H "Authorization: Bearer $WEBHOOK_SECRET" https://<домен>/api/cron` раз в час или раз в день.
+   Доступ к Premium считается по датам, поэтому редкий крон не продлевает и не обрывает доступ.
+8. **База на Supabase/Neon с пулером:** для Vercel используйте строку пулера с `?pgbouncer=true&connection_limit=1`.
 
 ### Проверка оплат в тестовом окружении Telegram
 Создайте отдельного бота в тестовом Telegram (test.telegram.org: на iOS — 10 тапов по «Настройкам» → Accounts →
 Login to another account → Test; на Desktop — Shift+Alt+правый клик по «Добавить аккаунт»), задайте `TELEGRAM_TEST_ENV=true`
 и выполните `npm run bot:setup`. Stars там бесплатные — проверьте покупку, отключение/включение автопродления, возврат из `/app/admin`
 и продление (приходит `successful_payment` с `is_recurring`).
+
+## Тесты
+
+- `npm test` — подпись initData (подмена, чужой токен, срок 24 ч) и полный цикл оплат Stars на локальной БД:
+  pre_checkout, первая оплата, продление, повторная доставка, отмена/включение, истечение, winback, возврат, наборы, подарки,
+  параллельный первый вход.
+- `npm run dev` + `npm run test:e2e` — приложение с записывающим моком `Telegram.WebApp`: ready/expand, MainButton
+  (цвет, disabled, progress), SecondaryButton, BackButton, тема и `themeChanged`, haptics, CloudStorage, popups,
+  closing confirmation, запуск из меню / по приглашению / по ссылке на игру, оплата и управление подпиской.
 
 ## Как устроено
 

@@ -1,6 +1,9 @@
 import { db } from "@/lib/server/db";
 import { withAuth } from "@/lib/server/api";
 
+// поток закрывается сам через ~55 с, клиент переподключается
+export const maxDuration = 60;
+
 /**
  * Realtime для пары (Server-Sent Events). Клиент читает поток через fetch() — так можно передать
  * заголовок Authorization: tma <initData> (EventSource заголовки не поддерживает).
