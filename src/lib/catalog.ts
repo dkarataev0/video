@@ -89,5 +89,18 @@ export const PACKS = [
 ] as const;
 export type PackSlug = (typeof PACKS)[number]["slug"];
 
-export const PREMIUM_GAMES_COUNT = "250+";
+/**
+ * Цифры для текстов (лендинг, Premium, пейволл). Только «не меньше чем есть» — tests/content.test.ts
+ * сверяет их с базой и падает, если обещаем больше, чем на самом деле.
+ * Добавили контент — можно поднять (округляем вниз до десятков).
+ */
+export const CONTENT_STATS = {
+  games: 30, // всего игр
+  paidGames: 20, // игр, которые открывает Premium (сверх бесплатных)
+  questions: 140, // всего вопросов
+  formats: 10,
+} as const;
+export const GAMES_LABEL = `${CONTENT_STATS.games}+`;
+export const PAID_GAMES_LABEL = `${CONTENT_STATS.paidGames}+`;
+export const QUESTIONS_LABEL = `${CONTENT_STATS.questions}+`;
 export const SUBSCRIPTION_PERIOD_SECONDS = 2592000; // 30 дней — единственное значение, которое принимает Telegram

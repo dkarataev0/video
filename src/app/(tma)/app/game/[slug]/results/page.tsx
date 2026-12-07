@@ -14,7 +14,7 @@ import { api } from "@/lib/tg/api";
 import { haptic } from "@/lib/tg/webapp";
 import { describeWho, type AnswerValue } from "@/lib/answers";
 import { plural } from "@/lib/format";
-import { FORMAT_BY_KEY, PASTELS, PREMIUM_GAMES_COUNT, type FormatKey } from "@/lib/catalog";
+import { FORMAT_BY_KEY, PASTELS, GAMES_LABEL, PAID_GAMES_LABEL, type FormatKey } from "@/lib/catalog";
 
 type Person = { id: string; name: string; avatar: string | null };
 type Results = {
@@ -140,13 +140,13 @@ function AnswerCell({
 }
 
 const PERKS: [string, string][] = [
-  ["sparkles", `${PREMIUM_GAMES_COUNT} игр во всех 10 форматах`],
+  ["sparkles", `${GAMES_LABEL} игр во всех 10 форматах`],
   ["hearts", "Платит один — играете оба"],
   ["fire", "Темы 18+, путешествия, Новый год и другие"],
-  ["calendar", "Новые игры каждую неделю"],
+  ["calendar", "Новые игры и вопросы регулярно"],
 ];
 
-/** «Ещё 250+ игр для вас двоих» — после первого просмотра результатов */
+/** «Ещё 20+ игр для вас двоих» — после первого просмотра результатов */
 function Paywall({ r, onClose }: { r: Results; onClose: () => void }) {
   const router = useRouter();
   useMainButton({ text: "Открыть Premium", shine: true, onClick: () => router.push("/app/premium?from=results") });
@@ -177,7 +177,7 @@ function Paywall({ r, onClose }: { r: Results; onClose: () => void }) {
             У вас {r.matches} {plural(r.matches, "совпадение", "совпадения", "совпадений")} из {r.total}
           </p>
         )}
-        <h2 id="pw-title" className="mt-3 text-[28px] font-extrabold leading-tight">Ещё {PREMIUM_GAMES_COUNT} игр для вас двоих</h2>
+        <h2 id="pw-title" className="mt-3 text-[28px] font-extrabold leading-tight">Ещё {PAID_GAMES_LABEL} игр для вас двоих</h2>
         <p className="mx-auto mt-2 max-w-sm text-muted">Узнайте друг о друге ещё больше — по новой игре каждый вечер.</p>
         <ul className="mt-5 flex flex-col gap-2 text-left">
           {PERKS.map(([e, t]) => (

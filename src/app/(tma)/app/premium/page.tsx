@@ -9,7 +9,7 @@ import { useSession, type PremiumView } from "@/components/tma/Session";
 import { useApi } from "@/lib/tg/hooks";
 import { api } from "@/lib/tg/api";
 import { alertDialog, openUrl } from "@/lib/tg/webapp";
-import { APP_NAME, PREMIUM_GAMES_COUNT } from "@/lib/catalog";
+import { APP_NAME, GAMES_LABEL, PAID_GAMES_LABEL } from "@/lib/catalog";
 import { fmtDate, plural } from "@/lib/format";
 import { askPartner, buy } from "./actions";
 
@@ -26,10 +26,10 @@ type PremiumData = {
 };
 
 const PERKS: [string, string][] = [
-  ["sparkles", `Все ${PREMIUM_GAMES_COUNT} игр во всех 10 форматах`],
+  ["sparkles", `Все ${GAMES_LABEL} игр во всех 10 форматах`],
   ["hearts", "Платит один — Premium у вас обоих"],
   ["fire", "Темы 18+, путешествия, Новый год, деньги, семья"],
-  ["calendar", "Новые игры каждую неделю"],
+  ["calendar", "Новые игры и вопросы регулярно"],
   ["shield", "Без рекламы. Отключить автопродление — в один тап"],
 ];
 
@@ -110,7 +110,7 @@ function Premium() {
         <Emoji name="crown" size={96} priority />
         <h1 className="mt-2 text-[30px] font-extrabold leading-tight">Premium для пары</h1>
         <p className="mt-2 max-w-sm text-muted">
-          {gameSlug ? "Эта игра и ещё " + PREMIUM_GAMES_COUNT + " откроются сразу после оплаты — у вас обоих." : "Все игры и темы для вас двоих. Разговоров хватит надолго."}
+          {gameSlug ? "Эта игра и ещё " + PAID_GAMES_LABEL + " игр откроются сразу после оплаты — у вас обоих." : "Все игры и темы для вас двоих. Разговоров хватит надолго."}
         </p>
         <Status p={p} justPaid={justPaid} />
       </section>

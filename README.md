@@ -100,5 +100,6 @@ Login to another account → Test; на Desktop — Shift+Alt+правый кл�
 - **Хранилище:** прогресс онбординга и черновики ответов — Telegram CloudStorage.
 
 ## Контент
-Seed — примеры (30 игр); тексты про «250+ игр» рассчитаны на полную библиотеку.
+Seed: 12 тем, 31 игра, 148 вопросов. Цифры в текстах берутся из `CONTENT_STATS` (`src/lib/catalog.ts`);
+`tests/content.test.ts` следит, чтобы они не превышали реальный контент в базе.
 Новые игры добавляются в `prisma/seed.ts`. 3D-эмодзи — Microsoft Fluent Emoji 3D (MIT).

@@ -8,7 +8,7 @@ import { Catalog } from "@/components/app/Catalog";
 import { Splash } from "@/components/tma/Screens";
 import { useSession, useLiveRefresh, type PremiumView } from "@/components/tma/Session";
 import { useApi } from "@/lib/tg/hooks";
-import { PREMIUM_GAMES_COUNT, type FormatKey } from "@/lib/catalog";
+import { GAMES_LABEL, type FormatKey } from "@/lib/catalog";
 
 type Home = {
   me: { name: string; avatar: string | null; topics: string[] };
@@ -99,7 +99,7 @@ export default function HomePage() {
           <Emoji name="crown" size={56} />
           <div className="flex-1">
             <p className="text-[18px] font-extrabold">Premium для вас двоих</p>
-            <p className="text-[14px] text-white/90">Все {PREMIUM_GAMES_COUNT} игр и темы. Платит один — играют оба.</p>
+            <p className="text-[14px] text-white/90">Все {GAMES_LABEL} игр и темы. Платит один — играют оба.</p>
           </div>
           <span aria-hidden="true" className="text-2xl font-extrabold">›</span>
         </Link>

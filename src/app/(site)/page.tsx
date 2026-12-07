@@ -7,14 +7,14 @@ import { OpenInTelegramButton } from "@/components/landing/OpenInTelegram";
 import { Reveal } from "@/components/ui/Reveal";
 import { Badge } from "@/components/ui/Badge";
 import { Emoji } from "@/components/ui/Emoji";
-import { APP_NAME, PREMIUM_GAMES_COUNT } from "@/lib/catalog";
+import { APP_NAME, CATEGORIES, GAMES_LABEL, QUESTIONS_LABEL } from "@/lib/catalog";
 
 const PRICE = process.env.NEXT_PUBLIC_PREMIUM_PRICE_STARS || "199";
 
 const FAQ: FaqItem[] = [
   {
     q: "Это бесплатно?",
-    a: `Да. Стартер и «Игра дня» — каждый день новая бесплатная игра — открыты всем навсегда, результаты бесплатных игр никогда не прячутся, рекламы нет. Premium открывает все ${PREMIUM_GAMES_COUNT} игр и темы за ${PRICE} ⭐ в месяц — одной подписки хватает на двоих.`,
+    a: `Да. Стартер и «Игра дня» — каждый день новая бесплатная игра — открыты всем навсегда, результаты бесплатных игр никогда не прячутся, рекламы нет. Premium открывает все ${GAMES_LABEL} игр и темы за ${PRICE} ⭐ в месяц — одной подписки хватает на двоих.`,
   },
   {
     q: "Что такое категория?",
@@ -22,7 +22,7 @@ const FAQ: FaqItem[] = [
   },
   {
     q: "Сколько вопросов и игр?",
-    a: `Больше 3000 вопросов и ${PREMIUM_GAMES_COUNT} мини-игр в 10 форматах и 11 темах. Мы регулярно добавляем новые — так что темы для разговора не закончатся.`,
+    a: `${QUESTIONS_LABEL} вопросов и ${GAMES_LABEL} мини-игр в 10 форматах и ${CATEGORIES.length} темах. Мы регулярно добавляем новые — так что темы для разговора не закончатся.`,
   },
   {
     q: "Есть автопродление?",
@@ -80,7 +80,7 @@ export default function LandingPage() {
           </div>
           <div className="mt-7 flex animate-rise flex-col items-center" style={{ animationDelay: "0.15s" }}>
             <OpenInTelegramButton size="lg" className="min-w-[260px]">Начать бесплатно</OpenInTelegramButton>
-            <p className="mt-3 text-[13px] font-semibold text-muted">3000+ вопросов и игр</p>
+            <p className="mt-3 text-[13px] font-semibold text-muted">{QUESTIONS_LABEL} вопросов · {GAMES_LABEL} игр</p>
           </div>
         </section>
 
