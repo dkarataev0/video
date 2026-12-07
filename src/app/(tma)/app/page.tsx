@@ -15,7 +15,7 @@ type Home = {
   couple: { partner: { name: string; avatar: string | null } | null; streak: number };
   premium: PremiumView;
   dailySlug: string | null;
-  games: (Omit<GameCardData, "categoryTitle" | "format"> & { format: FormatKey; category: { slug: string; title: string } })[];
+  games: (Omit<GameCardData, "categoryTitle" | "format"> & { format: FormatKey; category: { slug: string; title: string; isAdult: boolean } })[];
 };
 
 
@@ -29,7 +29,8 @@ export default function HomePage() {
   const partner = data.couple.partner;
   const cards = data.games.map((g) => ({ ...g, categoryTitle: g.category.title, categorySlug: g.category.slug }));
   const daily = cards.find((g) => g.slug === data.dailySlug);
-  const starter = cards.filter((g) => g.isFree);
+  // 18+ не показываем в общем «Стартере»: бесплатный «Разогрев 18+» живёт в каталоге под своей темой
+  const starter = cards.filter((g) => g.isFree && !g.category.isAdult);
   const waitingOnMe = cards.filter((c) => c.partnerDone && !c.meDone && !c.locked).length;
   const p = data.premium;
 

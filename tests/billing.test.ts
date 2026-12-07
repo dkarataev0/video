@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { SuccessfulPayment } from "grammy/types";
 import { db } from "@/lib/server/db";
 import { upsertTelegramUser, getCouple, joinCouple } from "@/lib/server/users";
-import { getPremium, gameAccess, RENEWAL_GRACE_MS } from "@/lib/server/premium";
+import { getPremium, gameAccess, gameOfDay, RENEWAL_GRACE_MS } from "@/lib/server/premium";
 import {
   createSubscriptionInvoice, createPackInvoice, createGiftInvoice, handlePreCheckout, handleSuccessfulPayment,
   setAutoRenew, refundPayment, redeemGift, parsePayload,
@@ -42,6 +42,20 @@ test("пробного периода нет: после присоединен�
   await db.couple.update({ where: { id: couple.id }, data: { trialUntil: new Date(Date.now() + 3 * 86400_000) } });
   p = await getPremium(await getCouple(couple.user1Id));
   assert.equal(p.active, false);
+});
+
+test("18+: «Разогрев» (2 вопроса) бесплатный, остальные 18+ игры — по оплате; в «Игру дня» 18+ не попадает", async () => {
+  const { couple } = await pair();
+  const p = await getPremium(couple);
+  const adult = await db.game.findMany({ where: { category: { isAdult: true } }, include: { category: true, _count: { select: { questions: true } } } });
+  const free = adult.filter((g) => g.isFree);
+  assert.deepEqual(free.map((g) => [g.slug, g._count.questions]), [["adult-warmup", 2]]);
+  assert.equal(adult.reduce((n, g) => n + g._count.questions, 0), 25);
+  for (const g of adult) assert.equal(gameAccess(g, p, null), g.isFree ? "free" : "locked", g.slug);
+  for (let d = 0; d < 60; d++) {
+    const daily = await gameOfDay(new Date(Date.UTC(2027, 0, 1 + d, 12)));
+    assert.ok(daily && !adult.some((g) => g.id === daily.id));
+  }
 });
 
 test("подписка: счёт → pre_checkout → первая оплата → продление → отмена → истечение", async () => {
