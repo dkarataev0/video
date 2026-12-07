@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { notify, esc } from "./notify";
-import { dayKey, gameOfDay } from "./premium";
+import { dayKey, gameOfDay, RENEWAL_GRACE_MS } from "./premium";
 import { getConfig } from "./config";
 import { activeSubscription } from "./billing";
 import { APP_NAME } from "@/lib/catalog";
@@ -13,8 +13,14 @@ export async function runCron(now = new Date()) {
   const report: Record<string, number> = {};
 
   // 1. Продление не пришло к subscription_expiration_date → expired (пройденные игры и результаты остаются)
+  // (для включённого автопродления — с запасом RENEWAL_GRACE_MS на доставку successful_payment)
   const expired = await db.subscription.updateMany({
-    where: { status: { in: ["active", "canceled"] }, paidUntil: { lt: now } },
+    where: {
+      OR: [
+        { status: "active", paidUntil: { lt: new Date(now.getTime() - RENEWAL_GRACE_MS) } },
+        { status: "canceled", paidUntil: { lt: now } },
+      ],
+    },
     data: { status: "expired" },
   });
   report.expired = expired.count;

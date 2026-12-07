@@ -36,11 +36,22 @@ export function getBot(): Bot | null {
     }),
   );
 
-  // /paysupport обязателен для ботов, продающих цифровые товары за Stars
-  b.command(["help", "paysupport"], (ctx) =>
+  // Требования Telegram к продаже цифровых товаров за Stars: /paysupport, /support, /terms
+  const support = `@${process.env.NEXT_PUBLIC_SUPPORT_TELEGRAM || "vdvoem_support"}`;
+  b.command(["help", "support", "paysupport"], (ctx) =>
     ctx.reply(
-      `Поддержка: @${process.env.NEXT_PUBLIC_SUPPORT_TELEGRAM || "vdvoem_support"}\n\nОтключить автопродление: Профиль → Подписка → «Отключить автопродление». Доступ сохранится до конца оплаченного периода. Возврат Stars — напишите в поддержку.`,
-      { reply_markup: new InlineKeyboard().url("Открыть подписку", miniAppLink("subscription")) },
+      `Поддержка: ${support}\n\n` +
+        `• Отключить автопродление: Профиль → Подписка → «Отключить автопродление». Доступ сохранится до конца оплаченного периода.\n` +
+        `• Возврат Stars и любые вопросы об оплате — напишите в поддержку, ответим в течение 24 часов.\n\n` +
+        `Обратите внимание: поддержка Telegram и @BotSupport не помогают с покупками в этом боте — пишите нам.`,
+      { reply_markup: new InlineKeyboard().url("Управлять подпиской", miniAppLink("subscription")) },
+    ),
+  );
+  b.command("terms", (ctx) =>
+    ctx.reply(
+      `Условия использования и оплаты (оферта): ${SITE_URL}/legal/offer\nПолитика конфиденциальности: ${SITE_URL}/legal/privacy\n\n` +
+        `Premium — подписка в Telegram Stars с автопродлением каждые 30 дней. Отключается в профиле в один тап.`,
+      { link_preview_options: { is_disabled: true } },
     ),
   );
 

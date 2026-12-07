@@ -13,6 +13,12 @@ export type PremiumState = {
   packs: string[];
 };
 
+/**
+ * Telegram списывает продление в момент окончания периода, successful_payment может прийти с задержкой.
+ * Пока автопродление включено, Premium не выключаем ещё несколько часов после paid_until.
+ */
+export const RENEWAL_GRACE_MS = 6 * 3600_000;
+
 export function latestSubscription(coupleId: string) {
   return db.subscription.findFirst({ where: { coupleId }, orderBy: { paidUntil: "desc" }, include: { payer: { select: { id: true, name: true } } } });
 }
@@ -24,12 +30,14 @@ export async function getPremium(couple: Pick<Couple, "id" | "trialUntil" | "gif
     db.couplePack.findMany({ where: { coupleId: couple.id }, select: { packSlug: true } }),
   ]);
   const candidates: [PremiumState["source"], Date | null | undefined][] = [
-    ["subscription", sub && sub.status !== "expired" ? sub.paidUntil : null],
+    ["subscription", sub && sub.status !== "expired" ? (sub.status === "active" ? new Date(sub.paidUntil.getTime() + RENEWAL_GRACE_MS) : sub.paidUntil) : null],
     ["gift", couple.giftUntil],
     ["trial", couple.trialUntil],
   ];
   const live = candidates.filter(([, d]) => d && d > now) as [PremiumState["source"], Date][];
-  const until = live.length ? new Date(Math.max(...live.map(([, d]) => d.getTime()))) : null;
+  // until — реальная дата окончания (без льготных часов)
+  const real = (src: PremiumState["source"], d: Date) => (src === "subscription" && sub ? sub.paidUntil : d);
+  const until = live.length ? new Date(Math.max(...live.map(([src, d]) => real(src, d).getTime()))) : null;
   return {
     active: live.length > 0,
     source: live[0]?.[0] ?? null,

@@ -4,6 +4,7 @@
  * Нужны BOT_TOKEN, WEBHOOK_SECRET, NEXT_PUBLIC_SITE_URL (https). TELEGRAM_TEST_ENV=true — тестовое окружение.
  */
 import { Api } from "grammy";
+import { setupBot } from "../src/lib/bot-setup";
 
 const token = process.env.BOT_TOKEN;
 const secret = process.env.WEBHOOK_SECRET;
@@ -19,35 +20,12 @@ if (!site.startsWith("https://")) die("NEXT_PUBLIC_SITE_URL должен быт�
 
 async function main() {
   const api = new Api(token!, { environment: process.env.TELEGRAM_TEST_ENV === "true" ? "test" : "prod" });
-  const me = await api.getMe();
-  console.log(`Бот: @${me.username}`);
-
-  await api.setWebhook(`${site}/api/telegram/webhook`, {
-    secret_token: secret,
-    allowed_updates: ["message", "pre_checkout_query", "my_chat_member", "callback_query"],
-    drop_pending_updates: false,
-  });
-  console.log(`✔ webhook → ${site}/api/telegram/webhook`);
-
-  await api.setChatMenuButton({ menu_button: { type: "web_app", text: "Открыть игры", web_app: { url: `${site}/app` } } });
-  console.log(`✔ Menu Button «Открыть игры» → ${site}/app`);
-
-  await api.setMyCommands([
-    { command: "start", description: "Открыть игры для пары" },
-    { command: "premium", description: "Premium и подписка" },
-    { command: "help", description: "Поддержка" },
-    { command: "paysupport", description: "Вопросы об оплате и возвратах" },
-  ]);
-  await api.setMyDescription("Вопросы и мини-игры для пар: отвечайте каждый со своего телефона и смотрите, где совпали. Бесплатно: стартовые игры и новая «Игра дня» каждый день.");
-  await api.setMyShortDescription("Вопросы и мини-игры для пар 💞");
-  console.log("✔ команды и описание");
-
-  const info = await api.getWebhookInfo();
-  if (info.last_error_message) console.warn(`⚠ последняя ошибка webhook: ${info.last_error_message}`);
-  if (process.env.BOT_USERNAME && process.env.BOT_USERNAME.replace(/^@/, "") !== me.username) {
-    console.warn(`⚠ BOT_USERNAME=${process.env.BOT_USERNAME}, а токен от @${me.username}`);
+  const r = await setupBot(api, site, secret!);
+  r.log.forEach((l) => console.log(`✔ ${l}`));
+  if (process.env.BOT_USERNAME && process.env.BOT_USERNAME.replace(/^@/, "") !== r.username) {
+    console.warn(`⚠ BOT_USERNAME=${process.env.BOT_USERNAME}, а токен от @${r.username}`);
   }
-  console.log(`\nMini App: https://t.me/${me.username}/${process.env.APP_SHORT_NAME || "<APP_SHORT_NAME>"}`);
+  console.log(`\nMini App: https://t.me/${r.username}/${process.env.APP_SHORT_NAME || "<APP_SHORT_NAME>"}`);
 }
 
 main().catch((e) => die(e instanceof Error ? e.message : String(e)));

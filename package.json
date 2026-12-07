@@ -13,7 +13,9 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate",
-    "bot:setup": "tsx --env-file=.env scripts/setup-bot.ts"
+    "bot:setup": "tsx --env-file=.env scripts/setup-bot.ts",
+    "test": "NODE_ENV=development BOT_TOKEN= node --conditions=react-server --env-file-if-exists=.env --import tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:e2e": "node tests/e2e/telegram-native.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

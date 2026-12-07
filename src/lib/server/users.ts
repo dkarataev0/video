@@ -6,34 +6,53 @@ import type { TgUser } from "./tma";
 import { track } from "./events";
 import { getConfig } from "./config";
 
+const isUniqueError = (e: unknown, field?: string) => {
+  const err = e as { code?: string; meta?: { target?: unknown } };
+  return err?.code === "P2002" && (!field || JSON.stringify(err.meta?.target ?? "").includes(field));
+};
+
+/**
+ * Пара для нового пользователя. Первые запросы Mini App идут параллельно (bootstrap, live…),
+ * поэтому гонка «пару уже создал соседний запрос» — норма: тогда возвращаем существующую.
+ */
 export async function createCoupleFor(userId: string) {
   for (let i = 0; ; i++) {
     try {
       return await db.couple.create({ data: { user1Id: userId, inviteCode: inviteCode() } });
     } catch (e) {
+      if (isUniqueError(e, "user1_id")) {
+        const existing = await db.couple.findUnique({ where: { user1Id: userId } });
+        if (existing) return existing;
+      }
       if (i >= 4) throw e;
     }
   }
 }
 
-/** Находит или создаёт пользователя по telegram_id из проверенного initData */
+/** Находит или создаёт пользователя по telegram_id из проверенного initData (безопасно при параллельных запросах) */
 export async function upsertTelegramUser(tg: TgUser): Promise<User> {
   const telegramId = BigInt(tg.id);
   const name = [tg.first_name, tg.last_name].filter(Boolean).join(" ").slice(0, 40);
-  const existing = await db.user.findUnique({ where: { telegramId } });
+  let existing = await db.user.findUnique({ where: { telegramId } });
   if (!existing) {
-    const user = await db.user.create({
-      data: {
-        telegramId,
-        username: tg.username ?? null,
-        languageCode: tg.language_code ?? null,
-        name: tg.first_name?.slice(0, 40) || name,
-        avatar: tg.photo_url || null,
-        allowsWriteToPm: !!tg.allows_write_to_pm,
-      },
-    });
-    await createCoupleFor(user.id);
-    return user;
+    try {
+      const user = await db.user.create({
+        data: {
+          telegramId,
+          username: tg.username ?? null,
+          languageCode: tg.language_code ?? null,
+          name: tg.first_name?.slice(0, 40) || name,
+          avatar: tg.photo_url || null,
+          allowsWriteToPm: !!tg.allows_write_to_pm,
+        },
+      });
+      await createCoupleFor(user.id);
+      return user;
+    } catch (e) {
+      if (!isUniqueError(e)) throw e;
+      existing = await db.user.findUnique({ where: { telegramId } });
+      if (!existing) throw e;
+    }
   }
   const patch: Partial<User> = {};
   if ((tg.username ?? null) !== existing.username) patch.username = tg.username ?? null;

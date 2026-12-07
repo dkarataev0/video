@@ -5,6 +5,7 @@ import { db } from "./db";
 import { env, miniAppLink, isDev } from "./env";
 import { getBot } from "./bot";
 import { getConfig, priceForCouple } from "./config";
+import { RENEWAL_GRACE_MS } from "./premium";
 import { track } from "./events";
 import { notify, esc } from "./notify";
 import { APP_NAME, PACKS, SUBSCRIPTION_PERIOD_SECONDS, type PackSlug } from "@/lib/catalog";
@@ -34,7 +35,13 @@ export function parsePayload(p: string): Payload | null {
 /** Активная подписка пары (в т.ч. отменённая, но ещё оплаченная) */
 export function activeSubscription(coupleId: string) {
   return db.subscription.findFirst({
-    where: { coupleId, status: { in: ["active", "canceled"] }, paidUntil: { gt: new Date() } },
+    where: {
+      coupleId,
+      OR: [
+        { status: "active", paidUntil: { gt: new Date(Date.now() - RENEWAL_GRACE_MS) } },
+        { status: "canceled", paidUntil: { gt: new Date() } },
+      ],
+    },
     orderBy: { paidUntil: "desc" },
   });
 }

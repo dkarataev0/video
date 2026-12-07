@@ -1,6 +1,6 @@
 "use client";
 import { api, isDevMock } from "@/lib/tg/api";
-import { alertDialog, haptic, openInvoice, popup } from "@/lib/tg/webapp";
+import { alertDialog, cloud, haptic, openInvoice, openUrl, popup } from "@/lib/tg/webapp";
 import { invalidate } from "@/lib/tg/hooks";
 import { ymGoal } from "@/components/Metrika";
 
@@ -12,6 +12,7 @@ type InvoiceRes = { link: string; price: number; giftId?: string };
  * В development без бота сервер отдаёт dev-invoice:… — имитируем оплату.
  */
 export async function buy(kind: BuyKind, pack?: string): Promise<{ status: "paid" | "cancelled" | "failed" | "pending"; giftId?: string }> {
+  if (!(await acceptTerms(kind))) return { status: "cancelled" };
   let inv: InvoiceRes;
   try {
     inv = await api<InvoiceRes>("/api/premium/invoice", { method: "POST", json: { kind, pack } });
@@ -53,4 +54,29 @@ export async function askPartner(partnerName: string) {
   } catch (e) {
     await alertDialog((e as Error).message);
   }
+}
+
+const TERMS_KEY = "terms_ok_v1";
+
+/**
+ * Правила Telegram для продаж за Stars: пользователь подтверждает, что прочитал условия, до покупки.
+ * Спрашиваем один раз (флаг в CloudStorage).
+ */
+async function acceptTerms(kind: BuyKind): Promise<boolean> {
+  if ((await cloud.get(TERMS_KEY)) === "1") return true;
+  const sub = kind === "subscription" || kind === "winback";
+  const id = await popup({
+    title: "Перед оплатой",
+    message:
+      (sub ? "Подписка продлевается автоматически каждые 30 дней, отключить можно в профиле. " : "") +
+      "Оплачивая, вы принимаете оферту. Вопросы об оплате — команда /paysupport в нашем боте: поддержка Telegram с этими покупками не помогает.",
+    buttons: [{ id: "accept", type: "default", text: "Принимаю" }, { id: "offer", type: "default", text: "Оферта" }, { type: "cancel" }],
+  });
+  if (id === "offer") {
+    openUrl(`${location.origin}/legal/offer`);
+    return false;
+  }
+  if (id !== "accept") return false;
+  await cloud.set(TERMS_KEY, "1");
+  return true;
 }
