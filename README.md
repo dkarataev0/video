@@ -59,6 +59,9 @@ npm run dev
    `curl -H "Authorization: Bearer $WEBHOOK_SECRET" https://<домен>/api/cron` раз в час или раз в день.
    Доступ к Premium считается по датам, поэтому редкий крон не продлевает и не обрывает доступ.
 8. **База на Supabase/Neon с пулером:** для Vercel используйте строку пулера с `?pgbouncer=true&connection_limit=1`.
+   Хост пулера берите из Supabase → Connect (у проекта может быть `aws-0-…` или `aws-1-…`; ошибка `tenant/user … not found`
+   значит, что кластер не тот). Регион функций Vercel держите рядом с базой (Settings → Functions → Region, у нас `fra1`).
+   Проверка после деплоя: `GET /api/health` → `{"ok":true,"db":true,"games":30,"questions":137,…}`.
 
 ### Проверка оплат в тестовом окружении Telegram
 Создайте отдельного бота в тестовом Telegram (test.telegram.org: на iOS — 10 тапов по «Настройкам» → Accounts →
